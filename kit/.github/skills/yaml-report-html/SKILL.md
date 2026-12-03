@@ -1,6 +1,6 @@
 ---
 name: yaml-report-html
-description: Turn analysis results into an HTML report by writing only a small YAML file and running a bundled script that renders the HTML in one of three designs (enterprise, clean, bento). Use whenever a report, summary page, comparison page, or any HTML document must be produced from investigation or analysis results. Never write the HTML by hand.
+description: Turn analysis results into an HTML report by writing only a small YAML file and running a bundled script that renders the HTML in one of five designs (midnight by default, enterprise, daylight, clean, bento), including auto-laid-out dependency, flow, sequence and timeline diagrams. Use whenever a report, summary page, comparison page, or any HTML document must be produced from investigation or analysis results. Never write the HTML by hand.
 ---
 
 # YAML report → HTML
@@ -26,8 +26,8 @@ tokens and changes look between runs.
 
 | theme | look | use for |
 | --- | --- | --- |
-| `enterprise` (default) | dark, glass panels, IBM Plex Sans, blue #0C5CAB | everyday reports and reviews |
-| `midnight` | deep navy, blueprint grid behind diagrams, coloured bars on nodes | architecture and design reviews |
+| `midnight` (default) | deep navy, blueprint grid behind diagrams, coloured bars on nodes | everyday reports, architecture and design reviews |
+| `enterprise` | dark, glass panels, IBM Plex Sans, blue #0C5CAB | reports read for a long time |
 | `daylight` | light edition of enterprise, white cards with soft depth | reports shared with non-engineers, printing |
 | `clean` | white, no shadows, Roboto + Poppins, blue #3B82F6 | plain documents |
 | `bento` | cream cards, peach and blue tiles, Inter | dashboards and weekly numbers |
@@ -42,7 +42,7 @@ title: 必須の文字列
 kicker: Code Audit        # 任意。タイトル上の小見出し
 subtitle: 任意
 date: 2026-12-03          # 任意
-theme: enterprise         # 任意。enterprise | clean | bento
+theme: midnight           # 任意。midnight（既定）| enterprise | daylight | clean | bento
 summary: |                # 任意。冒頭の要約（2〜4文）
   ...
 points: [要点1, 要点2]     # 任意。番号付きの要点カード（3つまでが読みやすい）

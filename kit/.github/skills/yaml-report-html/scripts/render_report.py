@@ -9,7 +9,7 @@ Usage:
     python3 render_report.py REPORT.yaml [-o OUT.html] [--theme enterprise|clean|bento]
                              [--embed-images] [--webfonts] [--check]
 
-    --theme          page design (default: the YAML's `theme`, else enterprise).
+    --theme          page design (default: the YAML's `theme`, else midnight).
     --check          validate only (no HTML written). Prints "OK" or short errors.
     --embed-images   inline images as data: URIs (one portable file).
     --webfonts       load the theme's fonts from Google Fonts (off by default:
@@ -54,7 +54,7 @@ import diagram  # noqa: E402  (bundled next to this script)
 WARNINGS: list[str] = []
 TPL_DIR = HERE.parent / "templates"
 THEMES = ("enterprise", "midnight", "daylight", "clean", "bento")
-DEFAULT_THEME = "enterprise"
+DEFAULT_THEME = "midnight"
 WEBFONTS = {
     "enterprise": "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500",
     "midnight": "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500",
