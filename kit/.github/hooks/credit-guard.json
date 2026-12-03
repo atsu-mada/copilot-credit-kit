@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "python3 .github/hooks/scripts/credit_guard.py sessionStart 2>/dev/null || echo '{}'",
+        "powershell": "python .github/hooks/scripts/credit_guard.py sessionStart",
+        "cwd": ".",
+        "timeoutSec": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "create|edit|view|write|str_replace|insert",
+        "bash": "python3 .github/hooks/scripts/credit_guard.py preToolUse 2>/dev/null || echo '{}'",
+        "powershell": "python .github/hooks/scripts/credit_guard.py preToolUse",
+        "cwd": ".",
+        "timeoutSec": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 .github/hooks/scripts/credit_guard.py postToolUse 2>/dev/null || echo '{}'",
+        "powershell": "python .github/hooks/scripts/credit_guard.py postToolUse",
+        "cwd": ".",
+        "timeoutSec": 30
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "bash": "python3 .github/hooks/scripts/credit_guard.py sessionEnd 2>/dev/null || echo '{}'",
+        "powershell": "python .github/hooks/scripts/credit_guard.py sessionEnd",
+        "cwd": ".",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
