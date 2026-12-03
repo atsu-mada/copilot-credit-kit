@@ -381,7 +381,7 @@ def render(val: dict, esc_inline) -> str:
         if note:
             txt += f'<text class="note" x="{x:.1f}" y="{ty + len(lines) * 18 + 1:.1f}">{html.escape(str(note))}</text>'
         cls = "node" + (f" t-{n['tone']}" if n["tone"] else "")
-        parts_nodes.append(f'<g class="{cls}"><rect x="{x - hw:.1f}" y="{y - hh:.1f}" width="{w:.1f}" height="{h:.1f}" rx="10"/>{txt}</g>')
+        parts_nodes.append(f'<g class="{cls}"><rect x="{x - hw:.1f}" y="{y - hh:.1f}" width="{w:.1f}" height="{h:.1f}" rx="10"/><rect class="bar" x="{x - hw:.1f}" y="{y - hh:.1f}" width="4" height="{h:.1f}" rx="2"/>{txt}</g>')
 
     xs = [p[0] for p in pts.values()]
     ys = [p[1] for p in pts.values()]

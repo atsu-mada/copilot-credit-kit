@@ -27,7 +27,9 @@ tokens and changes look between runs.
 | theme | look | use for |
 | --- | --- | --- |
 | `enterprise` (default) | dark, glass panels, IBM Plex Sans, blue #0C5CAB | everyday reports and reviews |
-| `clean` | white, no shadows, Roboto + Poppins, blue #3B82F6 | documents to print or share widely |
+| `midnight` | deep navy, blueprint grid behind diagrams, coloured bars on nodes | architecture and design reviews |
+| `daylight` | light edition of enterprise, white cards with soft depth | reports shared with non-engineers, printing |
+| `clean` | white, no shadows, Roboto + Poppins, blue #3B82F6 | plain documents |
 | `bento` | cream cards, peach and blue tiles, Inter | dashboards and weekly numbers |
 
 Set `theme:` in the YAML or pass `--theme`. Fonts fall back to system fonts unless
@@ -56,6 +58,8 @@ sections:                 # 必須
       - kpis: [{value: 42, label: ファイル数, delta: "-38%", tone: good}]   # tone: good | bad | neutral
       - code: {title: src/a.py, lang: python, text: "...", highlight: [4]}
       - diagram: {...}    # 依存関係・フローの図（下の「図」を参照）
+      - sequence: {...}   # 呼び出しの順番（シーケンス図）
+      - timeline: {...}   # 日付と作業（ガント）
       - image: {path: images/a.png, caption: 説明}
       - images: [{path: images/b.png, caption: 説明}, images/c.png]
 footer: 任意
@@ -96,6 +100,27 @@ Rules that keep diagrams readable (the script warns with `WARN:` lines):
 - Use `TB` for dependencies and hierarchies, `LR` for processes in time order.
   A cycle (retry, loop) is drawn as a dashed line bending around the nodes.
 - Prefer a table when the relation has no direction, and a list when it has no branches.
+
+## Sequence diagrams and timelines
+
+```yaml
+- sequence:
+    participants: [ユーザー, {id: api, label: 注文 API}, 決済]   # 左から右の順。省略可
+    messages:
+      - "ユーザー -> api: 注文する"          # 呼び出し（番号は自動）
+      - "決済 --> api: 応答"                 # 応答（点線）
+      - {note: 5 秒で応答なし, over: [api, 決済]}
+      - {from: api, to: api, label: 再試行}   # 自分自身への呼び出し
+- timeline:
+    today: 2026-12-03                       # 任意。今日の線
+    tasks:
+      - {label: 調査, start: 2026-11-24, end: 2026-12-02, group: 調査, progress: 100}
+      - {label: リリース, date: 2026-12-24, tone: ok}   # マイルストーン（◆）
+```
+
+- Quote lines that contain `: ` (`"a -> b: text"`); unquoted ones are accepted too.
+- Use `date:` for milestones. YAML reads a bare `on:` key as `true`; the script accepts it, but `date:` is clearer.
+- About 6 participants and 16 messages per sequence, 12 rows per timeline (the script warns above that).
 
 A full example is in [examples/sample.report.yaml](./examples/sample.report.yaml).
 Change the look in [templates/](./templates/) (`base.css` for layout,
