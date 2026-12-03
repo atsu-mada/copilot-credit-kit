@@ -21,7 +21,8 @@ Readability features added by the script (nothing extra for the model to write):
     sections, key-point cards, status words in table cells shown as coloured
     badges, numeric columns right-aligned, zebra rows and sticky table headers,
     KPI deltas, coloured callouts, code with line numbers and highlighted lines,
-    click-to-zoom images, half-width sections side by side, print styles.
+    click-to-zoom images, half-width sections side by side, print styles, and
+    dependency / flow diagrams laid out automatically from nodes and edges.
 
 Output is deliberately short: one line on success, one line per problem on
 failure (exit code 1), so feeding it back to the model costs few tokens.
@@ -46,6 +47,10 @@ except ImportError:  # pragma: no cover - environment dependent
     sys.exit(2)
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import diagram  # noqa: E402  (bundled next to this script)
+
+WARNINGS: list[str] = []
 TPL_DIR = HERE.parent / "templates"
 THEMES = ("enterprise", "clean", "bento")
 DEFAULT_THEME = "enterprise"
@@ -57,7 +62,7 @@ WEBFONTS = {
 
 CALLOUTS = {"note": "info", "warning": "warn", "danger": "danger", "success": "ok"}
 CALLOUT_ICON = {"info": "i", "warn": "!", "danger": "!", "ok": "✓"}
-BLOCK_KEYS = {"text", "list", "table", "image", "images", "code", "kpis", *CALLOUTS}
+BLOCK_KEYS = {"text", "list", "table", "image", "images", "code", "kpis", "diagram", *CALLOUTS}
 SECTION_KEYS = {"heading", "sub", "width", "blocks"}
 TOP_KEYS = {"title", "kicker", "subtitle", "date", "summary", "points", "theme", "sections", "footer"}
 
@@ -145,6 +150,10 @@ def _validate_block(blk: object, p: str, base: Path) -> list[str]:
             errs.append(f"{p}.kpis: list of {{value, label, delta?, tone?}}")
         elif any(x.get("tone", "neutral") not in ("good", "bad", "neutral") for x in val):
             errs.append(f"{p}.kpis.tone: good, bad or neutral")
+    elif kind == "diagram":
+        e, w = diagram.validate(val, f"{p}.diagram")
+        errs.extend(e)
+        WARNINGS.extend(w)
     elif kind in ("image", "images"):
         items = [val] if kind == "image" else val
         if not isinstance(items, list):
@@ -242,6 +251,8 @@ def render_block(blk: dict, base: Path, embed: bool, out_dir: Path) -> str:
         return render_table(val)
     if kind == "code":
         return render_code(val)
+    if kind == "diagram":
+        return diagram.render(val, inline)
     if kind == "kpis":
         tiles = []
         for k in val:
@@ -330,11 +341,15 @@ def main(argv: list[str] | None = None) -> int:
     theme = a.theme or doc.get("theme") or DEFAULT_THEME
     if a.check:
         print(f"OK: {src.name} ({len(doc['sections'])} sections, theme {theme})")
+        for w in WARNINGS:
+            print(f"WARN: {w}")
         return 0
     out = Path(a.out).resolve() if a.out else src.with_suffix(".html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(doc, src.parent, a.embed_images, out.parent, theme, a.webfonts), encoding="utf-8")
     print(f"OK: wrote {out} ({out.stat().st_size // 1024} KB, theme {theme})")
+    for w in WARNINGS:
+        print(f"WARN: {w}")
     return 0
 
 
