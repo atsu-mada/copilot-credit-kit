@@ -55,6 +55,7 @@ sections:                 # 必須
       - table: {head: [列1, 状態], rows: [[a, OK], [b, 要確認]], highlight: [2]}
       - kpis: [{value: 42, label: ファイル数, delta: "-38%", tone: good}]   # tone: good | bad | neutral
       - code: {title: src/a.py, lang: python, text: "...", highlight: [4]}
+      - diagram: {...}    # 依存関係・フローの図（下の「図」を参照）
       - image: {path: images/a.png, caption: 説明}
       - images: [{path: images/b.png, caption: 説明}, images/c.png]
 footer: 任意
@@ -65,6 +66,36 @@ words in table cells (OK, 済, 完了, 要確認, 一部, 中, 未実装, NG, �
 coloured badges, right-aligned number columns, tables that become one card per row
 on phones, line numbers in code, click-to-zoom images, and print styles. Write
 plain status words; do not add markup for them.
+
+## Diagrams (dependencies, flows)
+
+Write nodes and edges only; the script places them, draws curved arrows, and
+colours them with the page theme. Never draw SVG, Mermaid, or images by hand.
+
+```yaml
+- diagram:
+    direction: TB          # TB = 上→下（依存・階層）/ LR = 左→右（処理の流れ）
+    caption: 一行の説明
+    nodes:                 # 省略すると edges から自動で作る
+      - api                                          # 名前だけ
+      - {id: db, label: legacy_db, note: テスト 0 件, tone: danger, group: データ層}
+    edges:
+      - api -> db                                    # 矢印
+      - "api -> auth: 認証"                          # ラベル付き（引用符で囲む）
+      - {from: db, to: api, label: 再実行, style: dashed, tone: warn}
+    legend: {danger: 移行の障害, dashed: 戻りの処理}  # 図の下に1行で出る
+```
+
+Rules that keep diagrams readable (the script warns with `WARN:` lines):
+
+- **9 nodes or fewer** per diagram. More than 12 gives a warning; split the graph
+  or put the rest in a table.
+- **`tone` on at most 2 nodes** - the point the reader must see. Everything else stays neutral.
+- **Edge labels about 14 characters.** Longer explanations go in a `note` or the text.
+- **`group`** draws swimlanes (one band per group): teams, services, layers.
+- Use `TB` for dependencies and hierarchies, `LR` for processes in time order.
+  A cycle (retry, loop) is drawn as a dashed line bending around the nodes.
+- Prefer a table when the relation has no direction, and a list when it has no branches.
 
 A full example is in [examples/sample.report.yaml](./examples/sample.report.yaml).
 Change the look in [templates/](./templates/) (`base.css` for layout,

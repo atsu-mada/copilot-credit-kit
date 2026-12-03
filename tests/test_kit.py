@@ -231,3 +231,43 @@ def test_bad_theme_and_tone(tmp_path):
     r = run([RENDER, y, "--check"])
     assert r.returncode == 1
     assert "root.theme" in r.stdout and "width: full or half" in r.stdout and "kpis.tone" in r.stdout
+
+
+# ------------------------------------------------------------------ diagrams
+DIAGRAM = """title: D
+sections:
+  - heading: G
+    blocks:
+      - diagram:
+          direction: LR
+          nodes:
+            - {id: a, label: 受付, group: アプリ}
+            - {id: b, label: 決済, tone: danger, group: 決済}
+            - {id: c, label: 再試行, group: 決済}
+          edges:
+            - a -> b
+            - b -> c: タイムアウト
+            - {from: c, to: b, label: 再実行, style: dashed}
+          legend: {danger: 不具合, dashed: 戻り}
+"""
+
+
+def test_diagram_renders_svg_with_lanes_legend_and_text(tmp_path):
+    page = _render(tmp_path, DIAGRAM)
+    assert '<svg class="dg-svg"' in page and 'class="node t-danger"' in page
+    assert page.count('class="grp"') == 2 and ">アプリ</text>" in page
+    assert "edge dashed back" in page and ">タイムアウト</text>" in page
+    assert 'class="dg-legend"' in page and "図の内容をテキストで見る" in page
+    assert "<li>決済 → 再試行（タイムアウト）</li>" in page
+
+
+def test_diagram_validation_and_warnings(tmp_path):
+    y = tmp_path / "d.report.yaml"
+    y.write_text("title: t\nsections:\n  - heading: h\n    blocks:\n      - diagram:\n          nodes: [a, b]\n"
+                 "          edges: [a -> zz, 'a -> b: this label is far too long for a line']\n", encoding="utf-8")
+    r = run([RENDER, y, "--check"])
+    assert r.returncode == 1 and "unknown node 'zz'" in r.stdout
+    y.write_text("title: t\nsections:\n  - heading: h\n    blocks:\n      - diagram:\n          edges:\n"
+                 + "".join(f"            - n{i} -> n{i + 1}\n" for i in range(14)), encoding="utf-8")
+    r = run([RENDER, y, "--check"])
+    assert r.returncode == 0 and "WARN:" in r.stdout and "15 nodes" in r.stdout

@@ -9,6 +9,7 @@
 --warn:#D97706;--warn-bg:#fffbeb;--warn-ink:#b45309;--warn-line:#fde68a;
 --danger:#DC2626;--danger-bg:#fef2f2;--danger-ink:#b91c1c;--danger-line:#fecaca;
 --info:#3B82F6;--info-bg:#eff6ff;--info-ink:#1d4ed8;--info-line:#bfdbfe;--neutral-bg:#f3f4f6;
+--dg-bg:#fff;--dg-node:#fff;--dg-node-line:#cbd5e1;--dg-edge:#64748b;--dg-label-bg:#fff;--dg-group:#f8fafc;
 --r-sm:4px;--r-md:8px;--r-lg:12px;
 --sans:Roboto,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--display:Poppins,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
 --mono:Inconsolata,ui-monospace,"SF Mono",Menlo,monospace;color-scheme:light}
