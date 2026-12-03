@@ -320,3 +320,8 @@ def test_sequence_timeline_validation(tmp_path):
 def test_all_themes_render(tmp_path):
     for t in ("enterprise", "midnight", "daylight", "clean", "bento"):
         assert f'data-theme="{t}"' in _render(tmp_path, SEQ_TL, "--theme", t)
+
+
+def test_default_theme_is_midnight(tmp_path):
+    page = _render(tmp_path, "title: t\nsections:\n  - heading: h\n    blocks:\n      - text: x\n")
+    assert 'data-theme="midnight"' in page
