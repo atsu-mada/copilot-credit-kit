@@ -177,3 +177,57 @@ def test_install_is_rerunnable(tmp_path):
     (target / ".github/agents/credit-reporter.agent.md").write_text("mine")
     r = subprocess.run(["bash", str(ROOT / "install.sh"), str(target)], capture_output=True, text=True)
     assert "SKIP" in r.stdout and (target / ".github/agents/credit-reporter.agent.md").read_text() == "mine"
+
+
+# ------------------------------------------------------------------ themes and readability
+def _render(tmp_path, body: str, *args):
+    y = tmp_path / "t.report.yaml"
+    y.write_text(body, encoding="utf-8")
+    out = tmp_path / "t.html"
+    r = run([RENDER, y, "-o", out, *args])
+    assert r.returncode == 0, r.stdout
+    return out.read_text(encoding="utf-8")
+
+
+RICH = """title: T
+theme: bento
+points: [one, two]
+sections:
+  - heading: A
+    width: half
+    blocks:
+      - table: {head: [名前, 件数, 状態], rows: [[x, "1,200", OK], [y, 3, 要確認], [z, 9, 未実装]], highlight: [2]}
+      - kpis: [{value: 4, label: L, delta: "+2", tone: bad}]
+      - code: {title: a.py, lang: python, text: "a = 1\\nb = 2", highlight: [2]}
+      - warning: careful
+      - text: "inline [[danger:NG]] badge"
+"""
+
+
+def test_theme_from_yaml_and_cli(tmp_path):
+    assert 'data-theme="bento"' in _render(tmp_path, RICH)
+    page = _render(tmp_path, RICH, "--theme", "enterprise")
+    assert 'data-theme="enterprise"' in page and "IBM Plex Sans" in page
+    assert "fonts.googleapis.com" not in page
+    assert "fonts.googleapis.com" in _render(tmp_path, RICH, "--webfonts")
+
+
+def test_readability_features(tmp_path):
+    page = _render(tmp_path, RICH)
+    assert '<span class="b ok">OK</span>' in page and '<span class="b warn">要確認</span>' in page
+    assert '<span class="b danger">未実装</span>' in page and '<span class="b danger">NG</span>' in page
+    assert '<td class=num data-label="件数">1,200</td>' in page
+    assert '<tr class=hl><td data-label="名前">y</td>' in page
+    assert 'class="sec half"' in page and 'class="points"' in page
+    assert '<span class="d bad">+2</span>' in page
+    assert '<span class="ln hl" data-n="2">b = 2</span>' in page
+    assert 'class="call warn"' in page and 'href="#s1"' in page
+
+
+def test_bad_theme_and_tone(tmp_path):
+    y = tmp_path / "b.report.yaml"
+    y.write_text("title: t\ntheme: neon\nsections:\n  - heading: h\n    width: wide\n    blocks:\n"
+                 "      - kpis: [{value: 1, label: l, tone: great}]\n", encoding="utf-8")
+    r = run([RENDER, y, "--check"])
+    assert r.returncode == 1
+    assert "root.theme" in r.stdout and "width: full or half" in r.stdout and "kpis.tone" in r.stdout

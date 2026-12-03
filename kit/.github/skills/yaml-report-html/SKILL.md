@@ -1,6 +1,6 @@
 ---
 name: yaml-report-html
-description: Turn analysis results into an HTML report by writing only a small YAML file and running a bundled script that renders the HTML. Use whenever a report, summary page, comparison page, or any HTML document must be produced from investigation or analysis results. Never write the HTML by hand.
+description: Turn analysis results into an HTML report by writing only a small YAML file and running a bundled script that renders the HTML in one of three designs (enterprise, clean, bento). Use whenever a report, summary page, comparison page, or any HTML document must be produced from investigation or analysis results. Never write the HTML by hand.
 ---
 
 # YAML report → HTML
@@ -22,28 +22,50 @@ tokens and changes look between runs.
    Add `--embed-images` when the HTML must be one portable file.
 5. Report the output path in one line. Do not paste the HTML or the YAML back into the chat.
 
+## Designs
+
+| theme | look | use for |
+| --- | --- | --- |
+| `enterprise` (default) | dark, glass panels, IBM Plex Sans, blue #0C5CAB | everyday reports and reviews |
+| `clean` | white, no shadows, Roboto + Poppins, blue #3B82F6 | documents to print or share widely |
+| `bento` | cream cards, peach and blue tiles, Inter | dashboards and weekly numbers |
+
+Set `theme:` in the YAML or pass `--theme`. Fonts fall back to system fonts unless
+`--webfonts` is given.
+
 ## Schema
 
 ```yaml
 title: 必須の文字列
+kicker: Code Audit        # 任意。タイトル上の小見出し
 subtitle: 任意
 date: 2026-12-03          # 任意
+theme: enterprise         # 任意。enterprise | clean | bento
 summary: |                # 任意。冒頭の要約（2〜4文）
   ...
+points: [要点1, 要点2]     # 任意。番号付きの要点カード（3つまでが読みやすい）
 sections:                 # 必須
   - heading: 見出し
+    sub: 任意の一行説明
+    width: half           # 任意。half を2つ続けると横に並ぶ
     blocks:               # 各ブロックは1キーのマッピング
-      - text: 段落。空行で段落を分ける。**太字** `code` [リンク](https://example.com)
-      - note: 注意書き
+      - text: 段落。空行で段落を分ける。**太字** `code` [リンク](https://example.com) [[ok:済]]
+      - note: 補足（青）      # warning（黄）/ danger（赤）/ success（緑）も同じ書き方
       - list: [項目1, 項目2]
-      - table: {head: [列1, 列2], rows: [[a, b], [c, d]]}
-      - kpis: [{value: 42, label: ファイル数}]
-      - code: {lang: python, text: "print('hi')"}
+      - table: {head: [列1, 状態], rows: [[a, OK], [b, 要確認]], highlight: [2]}
+      - kpis: [{value: 42, label: ファイル数, delta: "-38%", tone: good}]   # tone: good | bad | neutral
+      - code: {title: src/a.py, lang: python, text: "...", highlight: [4]}
       - image: {path: images/a.png, caption: 説明}
       - images: [{path: images/b.png, caption: 説明}, images/c.png]
 footer: 任意
 ```
 
+The script adds the rest: a side table of contents, numbered sections, status
+words in table cells (OK, 済, 完了, 要確認, 一部, 中, 未実装, NG, 高, 低 …) as
+coloured badges, right-aligned number columns, tables that become one card per row
+on phones, line numbers in code, click-to-zoom images, and print styles. Write
+plain status words; do not add markup for them.
+
 A full example is in [examples/sample.report.yaml](./examples/sample.report.yaml).
-The page design lives in [templates/report.html](./templates/report.html); change
-the look there, never per report.
+Change the look in [templates/](./templates/) (`base.css` for layout,
+`themes/<name>.css` for colours and fonts), never per report.
