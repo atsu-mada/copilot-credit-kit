@@ -28,3 +28,7 @@ tests/                             pytest
 ```bash
 uv run --with pytest --with pyyaml pytest -q
 ```
+
+## License
+
+[MIT](LICENSE)
