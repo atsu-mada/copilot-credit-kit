@@ -48,21 +48,24 @@ except ImportError:  # pragma: no cover - environment dependent
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import charts  # noqa: E402
 import diagram  # noqa: E402  (bundled next to this script)
 
 WARNINGS: list[str] = []
 TPL_DIR = HERE.parent / "templates"
-THEMES = ("enterprise", "clean", "bento")
+THEMES = ("enterprise", "midnight", "daylight", "clean", "bento")
 DEFAULT_THEME = "enterprise"
 WEBFONTS = {
     "enterprise": "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500",
+    "midnight": "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500",
+    "daylight": "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500",
     "clean": "family=Roboto:wght@400;500;700&family=Poppins:wght@500;600;700&family=Inconsolata:wght@400;500",
     "bento": "family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500",
 }
 
 CALLOUTS = {"note": "info", "warning": "warn", "danger": "danger", "success": "ok"}
 CALLOUT_ICON = {"info": "i", "warn": "!", "danger": "!", "ok": "✓"}
-BLOCK_KEYS = {"text", "list", "table", "image", "images", "code", "kpis", "diagram", *CALLOUTS}
+BLOCK_KEYS = {"text", "list", "table", "image", "images", "code", "kpis", "diagram", "sequence", "timeline", *CALLOUTS}
 SECTION_KEYS = {"heading", "sub", "width", "blocks"}
 TOP_KEYS = {"title", "kicker", "subtitle", "date", "summary", "points", "theme", "sections", "footer"}
 
@@ -150,8 +153,9 @@ def _validate_block(blk: object, p: str, base: Path) -> list[str]:
             errs.append(f"{p}.kpis: list of {{value, label, delta?, tone?}}")
         elif any(x.get("tone", "neutral") not in ("good", "bad", "neutral") for x in val):
             errs.append(f"{p}.kpis.tone: good, bad or neutral")
-    elif kind == "diagram":
-        e, w = diagram.validate(val, f"{p}.diagram")
+    elif kind in ("diagram", "sequence", "timeline"):
+        fn = {"diagram": diagram.validate, "sequence": charts.validate_sequence, "timeline": charts.validate_timeline}[kind]
+        e, w = fn(val, f"{p}.{kind}")
         errs.extend(e)
         WARNINGS.extend(w)
     elif kind in ("image", "images"):
@@ -253,6 +257,10 @@ def render_block(blk: dict, base: Path, embed: bool, out_dir: Path) -> str:
         return render_code(val)
     if kind == "diagram":
         return diagram.render(val, inline)
+    if kind == "sequence":
+        return charts.render_sequence(val, inline)
+    if kind == "timeline":
+        return charts.render_timeline(val, inline)
     if kind == "kpis":
         tiles = []
         for k in val:

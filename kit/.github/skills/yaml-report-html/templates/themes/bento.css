@@ -11,6 +11,7 @@
 --danger:#DC2626;--danger-bg:#fde8e6;--danger-ink:#991b1b;--danger-line:#f7c5c0;
 --info:#80A1C1;--info-bg:#e3ecf5;--info-ink:#2f5578;--info-line:#c9d8e8;--neutral-bg:#f1ede6;
 --dg-bg:#FFFBF5;--dg-node:#fff;--dg-node-line:rgba(17,24,39,.14);--dg-edge:#6b7280;--dg-label-bg:#fff;--dg-group:rgba(128,161,193,.08);
+--dg-bar:#c9d8e8;--dg-dot:rgba(128,161,193,.25);--dg-pattern-size:20px 20px;--dg-node-shadow:drop-shadow(0 4px 10px rgba(17,24,39,.08));--kpi-accent-h:0;
 --r-sm:6px;--r-md:14px;--r-lg:22px;
 --sans:Inter,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--display:var(--sans);
 --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;color-scheme:light}

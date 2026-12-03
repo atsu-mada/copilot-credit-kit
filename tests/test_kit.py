@@ -271,3 +271,52 @@ def test_diagram_validation_and_warnings(tmp_path):
                  + "".join(f"            - n{i} -> n{i + 1}\n" for i in range(14)), encoding="utf-8")
     r = run([RENDER, y, "--check"])
     assert r.returncode == 0 and "WARN:" in r.stdout and "15 nodes" in r.stdout
+
+
+# ------------------------------------------------------------------ sequence and timeline
+SEQ_TL = """title: S
+theme: midnight
+sections:
+  - heading: seq
+    blocks:
+      - sequence:
+          participants: [user, {id: api, label: API}]
+          messages:
+            - "user -> api: 注文"
+            - {note: 待ち, over: [api]}
+            - "api --> user: 完了"
+            - {from: api, to: api, label: 再試行}
+  - heading: tl
+    blocks:
+      - timeline:
+          today: 2026-12-03
+          tasks:
+            - {label: 調査, start: 2026-12-01, end: 2026-12-05, group: A, progress: 50}
+            - {label: リリース, on: 2026-12-24, group: B, tone: ok}
+            - {label: 判定, date: 2026-12-22}
+"""
+
+
+def test_sequence_and_timeline(tmp_path):
+    page = _render(tmp_path, SEQ_TL)
+    assert 'data-theme="midnight"' in page
+    assert page.count('class="sq-num"') == 3 and 'class="sq-note"' in page and "sq-lbl self" in page
+    assert "<li>API → user：完了（応答）</li>" in page
+    assert page.count('class="tl-ms') == 2 and 'class="tl-prog"' in page and "今日 12/3" in page
+    assert "12/1–12/5 · 50%" in page
+
+
+def test_sequence_timeline_validation(tmp_path):
+    y = tmp_path / "e.report.yaml"
+    y.write_text("title: t\nsections:\n  - heading: h\n    blocks:\n      - sequence:\n          participants: [a]\n"
+                 "          messages: ['a -> b: x']\n      - timeline:\n          tasks:\n"
+                 "            - {label: x, start: 2026-12-05, end: 2026-12-01}\n            - {label: y, start: soon}\n",
+                 encoding="utf-8")
+    r = run([RENDER, y, "--check"])
+    assert r.returncode == 1 and "unknown participant 'b'" in r.stdout
+    assert "end is before start" in r.stdout and "YYYY-MM-DD" in r.stdout
+
+
+def test_all_themes_render(tmp_path):
+    for t in ("enterprise", "midnight", "daylight", "clean", "bento"):
+        assert f'data-theme="{t}"' in _render(tmp_path, SEQ_TL, "--theme", t)
