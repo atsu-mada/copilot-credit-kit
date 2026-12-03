@@ -164,7 +164,7 @@ def layout(val: dict) -> dict:
     layer, back = _layers(ids, edges)
     has_note = any(n["note"] for n in nodes.values())
     max_label = max((_text_w(n["label"], FS) for n in nodes.values()), default=60)
-    w = min(max(max_label + 2 * PAD_X, 112), 208 if d == "TB" else 152)
+    w = min(max(max_label + 2 * PAD_X + 6, 112), 208 if d == "TB" else 152)
     lines = {i: _wrap(n["label"], w - 2 * PAD_X) for i, n in nodes.items()}
     two = any(len(l) > 1 for l in lines.values())
     h = 44 + (18 if two else 0) + (18 if has_note else 0)
@@ -334,6 +334,7 @@ def render(val: dict, esc_inline) -> str:
             return (x, y + hh) if out else (x, y - hh - 2)
         return (x + hw, y) if out else (x - hw - 2, y)
 
+    nback = 0
     for k, e in enumerate(L["edges"]):
         cls = "edge" + (" dashed" if e["style"] == "dashed" else "") + (f" t-{e['tone']}" if e["tone"] else "")
         marker = f"url(#dg-arrow-{e['tone'] or 'base'})"
@@ -342,15 +343,16 @@ def render(val: dict, esc_inline) -> str:
             (sx, sy), (tx, ty) = pts[e["from"]], pts[e["to"]]
             if d == "TB":
                 a, b = (sx + hw, sy), (tx + hw + 2, ty)
-                bend = max(a[0], b[0]) + 48
+                bend = max(a[0], b[0]) + 48 + 30 * nback
                 path = f"M{a[0]:.1f},{a[1]:.1f} C{bend:.1f},{a[1]:.1f} {bend:.1f},{b[1]:.1f} {b[0]:.1f},{b[1]:.1f}"
                 mid = (bend - 12, (a[1] + b[1]) / 2)
             else:
                 a, b = (sx, sy + hh), (tx, ty + hh + 2)
-                bend = max(a[1], b[1]) + 44
+                bend = max(a[1], b[1]) + 44 + 30 * nback
                 path = f"M{a[0]:.1f},{a[1]:.1f} C{a[0]:.1f},{bend:.1f} {b[0]:.1f},{bend:.1f} {b[0]:.1f},{b[1]:.1f}"
                 mid = ((a[0] + b[0]) / 2, bend - 10)
             cls += " back"
+            nback += 1
         else:
             chain = [port(e["from"], True)] + [pts[c] for c in L["chains"][k]] + [port(e["to"], False)]
             path = _curve(chain, d)
@@ -385,8 +387,8 @@ def render(val: dict, esc_inline) -> str:
     ys = [p[1] for p in pts.values()]
     pad = 20
     x0, y0 = min(xs) - hw - pad, min(ys) - hh - pad - (gtop if groups else 0)
-    x1, y1 = max(xs) + hw + pad + (64 if L["back"] and d == "TB" else 0) + (gpad if groups else 0), \
-        max(ys) + hh + pad + (56 if L["back"] and d == "LR" and not groups else 0) + (gpad if groups else 0)
+    x1, y1 = max(xs) + hw + pad + (34 + 30 * len(L["back"]) if L["back"] and d == "TB" else 0) + (gpad if groups else 0), \
+        max(ys) + hh + pad + (26 + 30 * len(L["back"]) if L["back"] and d == "LR" and not groups else 0) + (gpad if groups else 0)
     if any(e["label"] for e in L["edges"]) and d == "TB":
         x1 += 60
     for g, a, b in L["lanes"]:  # keep every lane inside the drawing
