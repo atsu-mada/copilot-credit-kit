@@ -1,0 +1,18 @@
+/* enterprise (awesome-design-skills): dark cloud-platform surface, IBM Plex Sans, primary #0C5CAB, glass panels. */
+:root{--primary:#0C5CAB;--primary-ink:#7cb4ef;--on-primary:#fff;--link:#8cc0f5;
+--bg:radial-gradient(1200px 520px at 12% -10%,rgba(12,92,171,.24),transparent 60%),radial-gradient(900px 420px at 100% 0%,rgba(10,74,138,.16),transparent 60%),#09090b;
+--text:#f4f4f5;--muted:#b4b4bd;--faint:#7c7c86;--line:rgba(255,255,255,.1);
+--panel:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.03));--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+--summary-bg:linear-gradient(180deg,rgba(12,92,171,.24),rgba(12,92,171,.1));--summary-line:rgba(12,92,171,.6);
+--accent-soft:rgba(12,92,171,.28);--kpi-bg:rgba(255,255,255,.04);--kpi-bg-2:rgba(255,255,255,.04);--kpi-bg-3:rgba(255,255,255,.04);--kpi-bg-4:rgba(255,255,255,.04);
+--table-bg:rgba(9,9,11,.35);--th-bg:#16161b;--zebra:rgba(255,255,255,.025);--row-hover:rgba(12,92,171,.14);--hl-bg:rgba(12,92,171,.18);
+--code-inline:rgba(255,255,255,.08);--code-bg:#0b0d12;--code-text:#e4e4e7;--code-hl:rgba(245,158,11,.14);--img-bg:#fff;
+--ok:#10b981;--ok-bg:rgba(16,185,129,.12);--ok-ink:#6ee7b7;--ok-line:rgba(16,185,129,.35);
+--warn:#f59e0b;--warn-bg:rgba(245,158,11,.12);--warn-ink:#fcd34d;--warn-line:rgba(245,158,11,.38);
+--danger:#ef4444;--danger-bg:rgba(239,68,68,.12);--danger-ink:#fca5a5;--danger-line:rgba(239,68,68,.4);
+--info:#0C5CAB;--info-bg:rgba(12,92,171,.14);--info-ink:#93c5fd;--info-line:rgba(12,92,171,.5);--neutral-bg:rgba(255,255,255,.07);
+--r-sm:4px;--r-md:8px;--r-lg:10px;
+--sans:"IBM Plex Sans","IBM Plex Sans JP","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--display:var(--sans);
+--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;color-scheme:dark}
+body{background-attachment:fixed}
+.sec{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}

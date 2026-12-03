@@ -1,0 +1,19 @@
+/* bento (awesome-design-skills): modular card grid, cream surface #FFF5E6, peach #FAD4C0 and blue #80A1C1 tiles, Inter. */
+:root{--primary:#3f6a92;--primary-ink:#2f5578;--on-primary:#fff;--link:#2f5578;
+--bg:#FFF5E6;--text:#111827;--muted:#4b5563;--faint:#8a8f98;--line:rgba(17,24,39,.08);
+--panel:#ffffff;--shadow:0 1px 2px rgba(17,24,39,.04),0 6px 18px rgba(17,24,39,.05);
+--summary-bg:#FAD4C0;--summary-line:transparent;--accent-soft:#e3ecf5;
+--kpi-bg:#FDE7DB;--kpi-bg-2:#E1EAF3;--kpi-bg-3:#F2EBDD;--kpi-bg-4:#E4EFE6;
+--table-bg:#fff;--th-bg:#FBF3E8;--zebra:#FFFBF5;--row-hover:#FDF1E6;--hl-bg:#FDE7DB;
+--code-inline:#F6EEE3;--code-bg:#1f2430;--code-text:#e8e6e3;--code-hl:rgba(250,212,192,.18);--code-cap:#b8bcc6;--img-bg:#fff;
+--ok:#16A34A;--ok-bg:#e7f5ec;--ok-ink:#166534;--ok-line:#c3e6cf;
+--warn:#D97706;--warn-bg:#fdf1dc;--warn-ink:#92400e;--warn-line:#f6d9a8;
+--danger:#DC2626;--danger-bg:#fde8e6;--danger-ink:#991b1b;--danger-line:#f7c5c0;
+--info:#80A1C1;--info-bg:#e3ecf5;--info-ink:#2f5578;--info-line:#c9d8e8;--neutral-bg:#f1ede6;
+--r-sm:6px;--r-md:14px;--r-lg:22px;
+--sans:Inter,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--display:var(--sans);
+--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;color-scheme:light}
+.sec{border:0}
+.kpi{border:0}
+.summary{border:0}
+.points li{border:0;box-shadow:var(--shadow);background:#fff}
