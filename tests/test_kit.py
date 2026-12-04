@@ -159,7 +159,7 @@ def test_disabled_by_env(tmp_path, monkeypatch):
 
 def test_hook_config_is_valid():
     cfg = json.loads((KIT / "hooks" / "credit-guard.json").read_text())
-    assert cfg["version"] == 1 and set(cfg["hooks"]) == {"sessionStart", "preToolUse", "postToolUse", "sessionEnd"}
+    assert cfg["version"] == 1 and set(cfg["hooks"]) == {"sessionStart", "preToolUse", "postToolUse", "sessionEnd", "subagentStart", "subagentStop"}
 
 
 # ------------------------------------------------------------------ installer
@@ -380,3 +380,38 @@ def test_hook_denies_rewriting_long_file(tmp_path):
     assert hook(repo, "preToolUse", {"toolName": "create", "toolArgs": {"path": "small.py"}}) == {}
     assert hook(repo, "preToolUse", {"toolName": "create", "toolArgs": {"path": "new.py"}}) == {}
     assert hook(repo, "preToolUse", {"toolName": "edit", "toolArgs": {"path": "big.py"}}) == {}
+
+
+# ------------------------------------------------------------------ verification kit
+def test_trace_mode_records_payload_and_result(tmp_path):
+    repo = make_repo(tmp_path)
+    cfg = repo / ".github/hooks/credit-guard.config.json"
+    data = json.loads(cfg.read_text())
+    assert data["trace"] is False
+    data["trace"] = True
+    cfg.write_text(json.dumps(data))
+    hook(repo, "preToolUse", {"toolName": "create", "toolArgs": {"path": "reports/a.html"}})
+    rec = json.loads((repo / ".copilot-credit/hook-trace.jsonl").read_text().splitlines()[-1])
+    assert rec["event"] == "preToolUse" and "toolName" in rec["keys"]
+    assert rec["result"]["permissionDecision"] == "deny"
+    # broken input is still traced (raw head) and never blocks
+    r = run([repo / ".github/hooks/scripts/credit_guard.py", "postToolUse"], "{bad", cwd=repo)
+    assert r.stdout == "{}"
+
+
+def test_sandbox_and_summary_end_to_end(tmp_path):
+    sbx = tmp_path / "sbx"
+    r = run([ROOT / "verify" / "make_sandbox.py", sbx])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert sum(1 for _ in open(sbx / "src/big_module.py")) == 520
+    assert json.loads((sbx / ".github/hooks/credit-guard.config.json").read_text())["trace"] is True
+    for ev, p in [("preToolUse", {"toolName": "view", "toolArgs": {"path": "src/big_module.py"}}),
+                  ("preToolUse", {"toolName": "create", "toolArgs": {"path": "src/medium.py"}}),
+                  ("subagentStart", {"agentName": "credit-surveyor"}),
+                  ("sessionEnd", {})]:
+        hook(sbx, ev, p)
+    r = run([ROOT / "verify" / "summarize.py", sbx])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "V4  OK" in r.stdout and "V5  OK" in r.stdout and "V10 OK" in r.stdout and "V3  未確認" in r.stdout
+    assert (sbx / "reports/verification.report.html").is_file()
+    assert run([ROOT / "verify" / "make_sandbox.py", sbx]).returncode == 1   # never overwrites

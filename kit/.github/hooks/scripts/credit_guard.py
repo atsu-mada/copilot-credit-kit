@@ -19,6 +19,8 @@ Design rules
     in Copilot, so a crash here must never block the agent.
   - Settings: .github/hooks/credit-guard.config.json (all keys optional).
   - Set COPILOT_CREDIT_GUARD=off to disable every action.
+  - Trace mode ("trace": true in the config, or COPILOT_CREDIT_GUARD=trace) records each
+    payload and result in .copilot-credit/hook-trace.jsonl, to check the real payload format.
 """
 from __future__ import annotations
 
@@ -42,6 +44,7 @@ DEFAULTS = {
     "deny_html_when_yaml_sibling": True,
     "validate_report_yaml": True,
     "renderer": ".github/skills/yaml-report-html/scripts/render_report.py",
+    "trace": False,                 # true: record every payload and result in hook-trace.jsonl
 }
 WRITE_TOOLS = {"create", "edit", "write", "str_replace", "insert", "Write", "Edit", "MultiEdit"}
 VIEW_TOOLS = {"view", "read", "Read"}
@@ -233,27 +236,59 @@ HANDLERS = {
     "preToolUse": pre_tool_use, "PreToolUse": pre_tool_use,
     "postToolUse": post_tool_use, "PostToolUse": post_tool_use,
     "sessionEnd": session_end, "SessionEnd": session_end,
+    # no action; registered so that trace mode records them (subagent names, models)
+    "subagentStart": lambda p, r, c: {}, "subagentStop": lambda p, r, c: {},
 }
+
+
+def _short(v, limit=1500):
+    """Shorten long strings inside a payload so the trace stays small."""
+    if isinstance(v, str):
+        return v if len(v) <= limit else v[:limit] + f"... [{len(v) - limit} more chars]"
+    if isinstance(v, dict):
+        return {k: _short(x, limit) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_short(x, limit) for x in v[:50]]
+    return v
+
+
+def trace(root: Path, cfg: dict, event: str, raw: str, payload, result: dict, error: str = "") -> None:
+    """Trace mode: record what the hook received and returned (for checking the real payload format)."""
+    rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event,
+           "keys": sorted(payload) if isinstance(payload, dict) else None,
+           "payload": _short(payload) if payload is not None else None,
+           "raw_head": None if payload is not None else raw[:500],
+           "result": result, "error": error or None}
+    append(root / cfg.get("state_dir", ".copilot-credit") / "hook-trace.jsonl", json.dumps(rec, ensure_ascii=False))
 
 
 def main() -> int:
     event = sys.argv[1] if len(sys.argv) > 1 else ""
     result: dict = {}
+    mode = os.environ.get("COPILOT_CREDIT_GUARD", "").lower()
+    raw, payload, root, cfg, err = "", None, Path(os.getcwd()), dict(DEFAULTS), ""
     try:
-        if os.environ.get("COPILOT_CREDIT_GUARD", "").lower() not in ("off", "0", "false"):
+        if mode not in ("off", "0", "false"):
             raw = sys.stdin.read()
             payload = json.loads(raw) if raw.strip() else {}
-            root = Path(payload.get("cwd") or os.getcwd())
+            root = Path(payload.get("cwd") or os.getcwd()) if isinstance(payload, dict) else root
+            cfg = load_config(root)
             handler = HANDLERS.get(event)
             if handler:
-                result = handler(payload, root, load_config(root)) or {}
+                result = handler(payload, root, cfg) or {}
     except Exception as e:  # never block the agent because of this script
+        err = f"{type(e).__name__}: {e}"
         try:
             append(Path(os.getcwd()) / ".copilot-credit" / "hook-errors.log",
-                   f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{event}\t{type(e).__name__}: {e}")
+                   f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{event}\t{err}")
         except Exception:
             pass
         result = {}
+    if mode == "trace" or cfg.get("trace"):
+        try:
+            trace(root, cfg, event, raw, payload, result, err)
+        except Exception:
+            pass
     sys.stdout.write(json.dumps(result, ensure_ascii=False))
     return 0
 

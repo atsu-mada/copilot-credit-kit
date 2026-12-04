@@ -125,6 +125,8 @@ echo '{"toolName":"create","toolArgs":{"path":"reports/a.html"},"cwd":"'"$PWD"'"
    - 編集が、変更する行だけの部分編集になっている（80行を超える既存ファイルを丸ごと書き直そうとすると、フックに拒否される）。
    - 確認のテストに `focused_test.py` が使われ、`PASS` または `FAIL` で始まる数行の結果だけが返っている。テストの全ログは `.copilot-credit/test-logs/` に保存される。
 
+実際の Copilot で、各フックやエージェントが想定どおりに動くかを一通り確かめたい場合は、検証用のサンドボックスを使う手順（[VERIFY.md](VERIFY.md)）を参照する。
+
 ## 5. 設定
 
 設定ファイルは `.github/hooks/credit-guard.config.json` である（3-2 でコピー済み）。どのキーも省略でき、省略したキーは既定値になる。
@@ -137,6 +139,7 @@ echo '{"toolName":"create","toolArgs":{"path":"reports/a.html"},"cwd":"'"$PWD"'"
 | `max_rewrite_lines` | 80 | これより長い既存ファイルは、丸ごと書き直せない。部分編集を使う（0 で無効） |
 | `deny_html_globs` | `reports/**/*.html`、`reports/*.html`、`**/*.report.html` | 手書きを禁止する HTML のパス |
 | `deny_html_when_yaml_sibling` | true | 同じ名前の `.yaml` または `.report.yaml` がある HTML も、手書きを禁止する |
+| `trace` | false | true にすると、フックが受け取った入力と返した結果を `.copilot-credit/hook-trace.jsonl` に記録する（検証用。本番では使わない） |
 | `validate_report_yaml` | true | `*.report.yaml` の保存後に `render_report.py --check`（検証だけを行うオプション）を実行し、エラーだけをモデルに返す |
 
 このキットのフックの動作を一時的にすべて止めたいときは、環境変数 `COPILOT_CREDIT_GUARD=off` を設定する。フックは Copilot が起動したプロセスの環境変数を引き継ぐため、Copilot CLI では CLI を起動するシェルで設定し、VS Code では VS Code を起動する前の環境で設定する。cloud agent では環境変数を渡す手段を確認していないため、止めたい機能の値を設定ファイルで `0` や `false` にする。VS Code では、ユーザー設定 `chat.useHooks` を `false` にすると、リポジトリのフック全体が止まる。
