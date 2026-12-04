@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja" data-theme="{{THEME}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="yaml-report-html">
+<title>{{TITLE}}</title>
+{{FONTS}}
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="目次"><div class="t">Contents</div><ol>{{TOC}}</ol></nav>
+<main>
+<header>
+{{KICKER}}
+<h1>{{TITLE}}</h1>
+<div class="meta">{{META}}</div>
+{{SUMMARY}}
+{{POINTS}}
+</header>
+<details class="mtoc"><summary>目次</summary><ol>{{MTOC}}</ol></details>
+<div class="grid">
+{{BODY}}
+</div>
+<footer>{{FOOTER}}</footer>
+</main>
+</div>
+<div class="lb" id="lb" role="dialog" aria-label="画像の拡大表示"><img alt=""></div>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('.toc a'));
+  if('IntersectionObserver' in window&&links.length){
+    var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.remove('on')});var a=map[e.target.id];if(a)a.classList.add('on')}})},{rootMargin:'-20% 0px -70% 0px'});
+    document.querySelectorAll('section.sec').forEach(function(s){io.observe(s)});
+  }
+  var lb=document.getElementById('lb'),im=lb.querySelector('img');
+  document.querySelectorAll('.gallery button').forEach(function(b){b.addEventListener('click',function(){var i=b.querySelector('img');im.src=i.src;im.alt=i.alt;lb.classList.add('on')})});
+  lb.addEventListener('click',function(){lb.classList.remove('on')});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on')});
+})();
+</script>
+</body>
+</html>

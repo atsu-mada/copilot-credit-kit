@@ -1,0 +1,20 @@
+{
+  "state_dir": ".copilot-credit",
+  "max_output_chars": 12000,
+  "keep_head_chars": 5000,
+  "keep_tail_chars": 2000,
+  "truncate_skip_tools": [
+    "ask_user"
+  ],
+  "max_view_lines": 400,
+  "max_rewrite_lines": 80,
+  "deny_html_globs": [
+    "reports/**/*.html",
+    "reports/*.html",
+    "**/*.report.html"
+  ],
+  "deny_html_when_yaml_sibling": true,
+  "validate_report_yaml": true,
+  "renderer": ".github/skills/yaml-report-html/scripts/render_report.py",
+  "trace": false
+}
