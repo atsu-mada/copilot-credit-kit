@@ -7,7 +7,8 @@ with the hook payload as JSON on stdin. Prints one JSON object on stdout.
 
 Events
   sessionStart  point the agent at an existing code index (.copilot-credit/survey.md)
-  preToolUse    deny hand-written report HTML; deny whole-file reads of long files
+  preToolUse    deny hand-written report HTML; deny whole-file reads of long files;
+                deny rewriting a long existing file with create (edit the lines instead)
   postToolUse   cut very long tool output (full text saved to a file);
                 validate *.report.yaml after each save; log sizes
   sessionEnd    append a one-line summary of the session to .copilot-credit/sessions.tsv
@@ -36,6 +37,7 @@ DEFAULTS = {
     "keep_tail_chars": 2000,
     "truncate_skip_tools": ["ask_user"],
     "max_view_lines": 400,          # whole-file reads above this are denied
+    "max_rewrite_lines": 80,        # rewriting an existing file this long with create is denied
     "deny_html_globs": ["reports/**/*.html", "reports/*.html", "**/*.report.html"],
     "deny_html_when_yaml_sibling": True,
     "validate_report_yaml": True,
@@ -43,6 +45,7 @@ DEFAULTS = {
 }
 WRITE_TOOLS = {"create", "edit", "write", "str_replace", "insert", "Write", "Edit", "MultiEdit"}
 VIEW_TOOLS = {"view", "read", "Read"}
+CREATE_TOOLS = {"create", "write", "Write"}
 
 
 # ------------------------------------------------------------------ helpers
@@ -136,6 +139,13 @@ def pre_tool_use(p: dict, root: Path, cfg: dict) -> dict:
             return {"permissionDecision": "deny", "permissionDecisionReason": (
                 f"{rel} is generated. Edit the report YAML and run "
                 f"`python3 {cfg['renderer']} <file>.report.yaml` (yaml-report-html skill) instead of writing HTML.")}
+
+    if name in CREATE_TOOLS and full.is_file():
+        limit = int(cfg["max_rewrite_lines"])
+        if limit > 0 and count_lines(full, limit) > limit:
+            return {"permissionDecision": "deny", "permissionDecisionReason": (
+                f"{rel} already exists and has more than {limit} lines. Rewriting it costs many output tokens: "
+                "change only the lines that need it with the edit tool (str_replace).")}
 
     if name in VIEW_TOOLS and full.is_file():
         has_range = any(args.get(k) for k in ("view_range", "range", "offset", "limit", "startLine", "start_line"))

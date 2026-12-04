@@ -325,3 +325,58 @@ def test_all_themes_render(tmp_path):
 def test_default_theme_is_midnight(tmp_path):
     page = _render(tmp_path, "title: t\nsections:\n  - heading: h\n    blocks:\n      - text: x\n")
     assert 'data-theme="midnight"' in page
+
+
+# ------------------------------------------------------------------ coding support
+FOCUSED = KIT / "skills" / "focused-test" / "scripts" / "focused_test.py"
+
+
+def _py_project(tmp_path: Path, ok: bool = True) -> Path:
+    proj = tmp_path / "proj"
+    (proj / "pkg").mkdir(parents=True)
+    (proj / "tests").mkdir()
+    (proj / "pkg" / "__init__.py").write_text("")
+    (proj / "pkg" / "calc.py").write_text("def add(a, b):\n    return a + b\n")
+    (proj / "pkg" / "other.py").write_text("X = 1\n")
+    expect = 3 if ok else 4
+    (proj / "tests" / "test_calc.py").write_text(f"from pkg.calc import add\n\ndef test_add():\n    assert add(1, 2) == {expect}\n")
+    (proj / "tests" / "test_unrelated.py").write_text("def test_never_run():\n    raise SystemExit('should not run')\n")
+    (proj / "pytest.ini").write_text("[pytest]\npythonpath = .\n")
+    subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=proj, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"], cwd=proj, check=True)
+    return proj
+
+
+def test_focused_test_runs_only_related_and_passes(tmp_path):
+    proj = _py_project(tmp_path)
+    (proj / "pkg" / "calc.py").write_text("def add(a, b):\n    return b + a\n")
+    r = run([FOCUSED], cwd=proj)
+    assert r.returncode == 0, r.stdout
+    assert r.stdout.startswith("PASS") and "tests/test_calc.py" in r.stdout and "1 passed" in r.stdout
+    assert "test_unrelated" not in r.stdout and len(r.stdout.splitlines()) <= 5
+    assert list((proj / ".copilot-credit" / "test-logs").glob("*.log"))
+
+
+def test_focused_test_reports_first_failure_briefly(tmp_path):
+    proj = _py_project(tmp_path, ok=False)
+    r = run([FOCUSED, "pkg/calc.py", "--max-lines", "15"], cwd=proj)
+    assert r.returncode == 1 and r.stdout.startswith("FAIL")
+    assert "first failure:" in r.stdout and "assert" in r.stdout and len(r.stdout.splitlines()) <= 22
+
+
+def test_focused_test_skips_when_nothing_related(tmp_path):
+    proj = _py_project(tmp_path)
+    r = run([FOCUSED, "pkg/other.py"], cwd=proj)
+    assert r.returncode == 2 and r.stdout.startswith("SKIP") and "--all" in r.stdout
+
+
+def test_hook_denies_rewriting_long_file(tmp_path):
+    repo = make_repo(tmp_path)
+    (repo / "big.py").write_text("x = 1\n" * 120)
+    (repo / "small.py").write_text("x = 1\n")
+    d = hook(repo, "preToolUse", {"toolName": "create", "toolArgs": {"path": "big.py"}})
+    assert d["permissionDecision"] == "deny" and "edit tool" in d["permissionDecisionReason"]
+    assert hook(repo, "preToolUse", {"toolName": "create", "toolArgs": {"path": "small.py"}}) == {}
+    assert hook(repo, "preToolUse", {"toolName": "create", "toolArgs": {"path": "new.py"}}) == {}
+    assert hook(repo, "preToolUse", {"toolName": "edit", "toolArgs": {"path": "big.py"}}) == {}
