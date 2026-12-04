@@ -1,24 +1,27 @@
 # copilot-credit-kit 導入手順
 
-GitHub Copilot（VS Code の Agent モード、Copilot CLI、Copilot cloud agent）で、コード調査から HTML レポート作成までを少ない AI Credits で行うための、スキル・エージェント・フック一式である。
+GitHub Copilot（VS Code の Agent モード、Copilot CLI、Copilot cloud agent）で、コード調査・HTML レポート作成・コーディングを少ない AI Credits で行うための、スキル・エージェント・フック一式である。
 
 ## 1. 導入されるもの
 
 | 種類 | 置き場所 | 役割 |
 | --- | --- | --- |
 | スキル `code-survey` | `.github/skills/code-survey/` | ファイル一覧・行数・トップレベルの関数名を索引にまとめる。全ファイルを読む代わりに使う |
-| スキル `yaml-report-html` | `.github/skills/yaml-report-html/` | モデルは YAML だけを書き、HTML はスクリプトとテンプレートで生成する |
+| スキル `yaml-report-html` | `.github/skills/yaml-report-html/` | モデルは YAML だけを書き、HTML・図・表はスクリプトとテンプレートで生成する |
+| スキル `focused-test` | `.github/skills/focused-test/` | 変更したファイルに関係するテストだけを実行し、結果を数行と最初の失敗だけにまとめる |
 | エージェント `credit-reporter` | `.github/agents/credit-reporter.agent.md` | 親エージェント（Sonnet 想定）。調査 → YAML → HTML の流れを進める |
+| エージェント `credit-coder` | `.github/agents/credit-coder.agent.md` | コーディング担当（Sonnet 想定）。場所を絞って読み、変更する行だけを編集し、関係するテストだけで確認する |
 | エージェント `credit-surveyor` | `.github/agents/credit-surveyor.agent.md` | 子エージェント（Haiku 想定）。ファイルを読み、YAML の断片だけを返す |
-| フック `credit-guard` | `.github/hooks/credit-guard.json`、`.github/hooks/scripts/credit_guard.py` | 長すぎるツール出力の切り詰め、HTML の手書き禁止、長いファイルの全文読み込み禁止、YAML の自動検証、使用量のログ |
+| フック `credit-guard` | `.github/hooks/credit-guard.json`、`.github/hooks/scripts/credit_guard.py` | 長すぎるツール出力の切り詰め、HTML の手書き禁止、長いファイルの全文読み込み禁止、長い既存ファイルの丸ごと書き直し禁止、YAML の自動検証、使用量のログ |
 | フックの設定 | `.github/hooks/credit-guard.config.json` | しきい値などの設定（5章） |
-| 常駐ルール | `.github/copilot-instructions.md`（マーカーで囲んだ部分） | 上記のスキル・エージェント・フックの使い方を、6行で常に伝える |
+| 常駐ルール | `.github/copilot-instructions.md`（マーカーで囲んだ部分） | 上記のスキル・エージェント・フックの使い方を、7行で常に伝える |
 
 ### 効果の仕組み（2026年6月以降のトークン課金）
 
 - 課金は **入力・出力・キャッシュ済み入力のトークン量 × モデル単価** で決まる。出力の単価は入力の5倍。
 - HTML をモデルに書かせると、出力トークンが最もかさむ。YAML だけを書かせれば、出力量は数分の一になる。
 - Agent モードでは、読んだファイルやコマンドの出力が会話に残り、以降の呼び出しのたびに入力として送り直される。長い出力をフックで切り詰め、ファイルの読み込みを子エージェントに任せれば、親エージェントの文脈は小さいまま保てる。
+- コーディングでは、既存ファイルを丸ごと書き直すと出力トークンが大きくなり、テストを全部流してログを読むと入力トークンが大きくなる。変更する行だけを編集し、関係するテストだけを流して結果の要約を読めば、どちらも小さく抑えられる。
 - Haiku の単価は Sonnet の約20分の1。ただし入力が 100K トークンを超えると単価が5倍になるため、子エージェントに渡すファイルは小分けにする。
 
 ## 2. 前提
@@ -60,10 +63,10 @@ python3 -m pip install pyyaml
 
 エージェント定義ファイルの `model:` には候補が並んでおり、先頭から順に、使えるモデルが選ばれる。
 
-- `.github/agents/credit-reporter.agent.md`: `Claude Sonnet 5.5 (copilot)`、次に `Claude Sonnet 4.6 (copilot)`
+- `.github/agents/credit-reporter.agent.md` と `.github/agents/credit-coder.agent.md`: `Claude Sonnet 5.5 (copilot)`、次に `Claude Sonnet 4.6 (copilot)`
 - `.github/agents/credit-surveyor.agent.md`: `Claude Haiku 5.5 (copilot)`、次に `Claude Haiku 4.5 (copilot)`
 
-この表記は、公式ドキュメントで具体例を確認できていない。そのため、VS Code で**導入先リポジトリ**の上の2ファイルを開き、`model:` 行の補完に出るモデル名と一致しているかを確認する。一致しない場合は、補完に出る名前に書き換える（キット側のファイルではなく、導入先のファイルを書き換える）。この確認には VS Code の補完を使う。Copilot CLI や cloud agent だけを使うチームでも、確認のときだけ VS Code で開く。
+この表記は、公式ドキュメントで具体例を確認できていない。そのため、VS Code で**導入先リポジトリ**の上の3ファイルを開き、`model:` 行の補完に出るモデル名と一致しているかを確認する。一致しない場合は、補完に出る名前に書き換える（キット側のファイルではなく、導入先のファイルを書き換える）。この確認には VS Code の補完を使う。Copilot CLI や cloud agent だけを使うチームでも、確認のときだけ VS Code で開く。
 
 書き換えずに名前が一致しないままでも、`model-policy: preferred` の指定により、その時点で選ばれているモデルが使われるため、エラーにはならない。ただし、Haiku で安くファイルを読ませる効果はなくなる。組織のポリシーで Claude モデルが無効になっている場合は、管理者に有効化を依頼するか、使えるモデル名に書き換える。
 
@@ -89,9 +92,10 @@ Copilot cloud agent でフックを使うには、これらのファイルが**�
 ```bash
 python3 .github/skills/code-survey/scripts/survey.py . -o .copilot-credit/survey.md
 python3 .github/skills/yaml-report-html/scripts/render_report.py .github/skills/yaml-report-html/examples/sample.report.yaml -o /tmp/sample.html
+python3 .github/skills/focused-test/scripts/focused_test.py --all
 ```
 
-どちらも `OK:` で始まる1〜2行が出力されれば成功である。
+上の2つは `OK:` で始まる1〜2行、3つ目は `PASS`、`FAIL`、または `SKIP`（テストがない場合）で始まる数行が出力されれば成功である。
 
 ### 4-2. フック単体（Copilot を使わずに試す）
 
@@ -103,6 +107,8 @@ echo '{"toolName":"create","toolArgs":{"path":"reports/a.html"},"cwd":"'"$PWD"'"
 
 ### 4-3. Copilot からの実行
 
+#### 調査・レポート作成（credit-reporter）
+
 1. VS Code の Chat で、エージェントの一覧から **credit-reporter** を選ぶ。CLI ではエージェント選択コマンドを使う（コマンド名は CLI の `/help` で確認する）。
 2. 4-1 で作った `.copilot-credit/survey.md` を削除しておく（4-3 で新しく作られたことを確認するため）。
 3. 次のように調査を依頼する。例：「`src/` を調査して、エラー処理の問題点を reports/error-handling.report.yaml にまとめて HTML にして」
@@ -110,6 +116,14 @@ echo '{"toolName":"create","toolArgs":{"path":"reports/a.html"},"cwd":"'"$PWD"'"
    - 最初に `survey.py` が実行され、`.copilot-credit/survey.md` ができている。
    - `reports/error-handling.report.html` が `render_report.py` で生成されている。Copilot が最初から `render_report.py` を使った場合も正常である。HTML を直接書こうとした場合は、フックに拒否されて `render_report.py` の実行に切り替わる。
    - `.copilot-credit/` の下の `usage.jsonl` と `sessions.tsv` に記録が残る。
+
+#### コーディング（credit-coder）
+
+1. エージェントの一覧から **credit-coder** を選ぶ。CLI ではエージェント選択コマンドを使う。
+2. 次のように依頼する（ファイル名は導入先リポジトリにある既存のファイルに置き換える）。例：「`src/payments/retry.py` の再試行に上限 3 回を設定して、テストも追加して」
+3. 次の点を確認する。
+   - 編集が、変更する行だけの部分編集になっている（80行を超える既存ファイルを丸ごと書き直そうとすると、フックに拒否される）。
+   - 確認のテストに `focused_test.py` が使われ、`PASS` または `FAIL` で始まる数行の結果だけが返っている。テストの全ログは `.copilot-credit/test-logs/` に保存される。
 
 ## 5. 設定
 
@@ -120,6 +134,7 @@ echo '{"toolName":"create","toolArgs":{"path":"reports/a.html"},"cwd":"'"$PWD"'"
 | `max_output_chars` | 12000 | これより長いツール出力を切り詰める（0 で無効） |
 | `keep_head_chars` / `keep_tail_chars` | 5000 / 2000 | 切り詰めたときに残す、先頭と末尾の文字数 |
 | `max_view_lines` | 400 | これより長いファイルは、行範囲を指定しないと読めない（0 で無効） |
+| `max_rewrite_lines` | 80 | これより長い既存ファイルは、丸ごと書き直せない。部分編集を使う（0 で無効） |
 | `deny_html_globs` | `reports/**/*.html`、`reports/*.html`、`**/*.report.html` | 手書きを禁止する HTML のパス |
 | `deny_html_when_yaml_sibling` | true | 同じ名前の `.yaml` または `.report.yaml` がある HTML も、手書きを禁止する |
 | `validate_report_yaml` | true | `*.report.yaml` の保存後に `render_report.py --check`（検証だけを行うオプション）を実行し、エラーだけをモデルに返す |
@@ -147,7 +162,8 @@ echo '{"toolName":"create","toolArgs":{"path":"reports/a.html"},"cwd":"'"$PWD"'"
 1. 次のファイルとフォルダを削除する。
    - `.github/skills/code-survey/`
    - `.github/skills/yaml-report-html/`
-   - `.github/agents/credit-reporter.agent.md`、`.github/agents/credit-surveyor.agent.md`
+   - `.github/skills/focused-test/`
+   - `.github/agents/credit-reporter.agent.md`、`.github/agents/credit-coder.agent.md`、`.github/agents/credit-surveyor.agent.md`
    - `.github/hooks/credit-guard.json`、`.github/hooks/credit-guard.config.json`、`.github/hooks/scripts/credit_guard.py`
 2. `.github/copilot-instructions.md` から、開始マーカーと終了マーカーで囲んだブロックを削除する。
 3. 必要に応じて、`.gitignore` の `.copilot-credit/` の行と、`.copilot-credit/` フォルダ（ローカルの索引とログ）を削除する。
